@@ -1,0 +1,33 @@
+name: Refresh public vacancies
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */3 * * *'
+  push:
+    branches: [main]
+    paths: [collect.py, boards.json, .github/workflows/catalog.yml]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: catalogue
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir -p site catalog
+          python3 collect.py
+          mv site/jobs.json catalog/
+          echo '<meta http-equiv="refresh" content="0; url=https://conceptxjobs.pages.dev/"><a href="https://conceptxjobs.pages.dev/">ConceptX Jobs</a>' > catalog/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: catalog
+          retention-days: 1
+      - uses: actions/deploy-pages@v4
