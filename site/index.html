@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConceptX Jobs — Search company career boards</title>
+<meta name="description" content="Find and save openings by role, location and experience. Apply on company careers pages. Free, no account needed.">
+<link rel="icon" href="x.svg"><link rel="preload" as="font" href="font.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body>
+<header><div class="wrap bar">
+<a href="./" class="brand"><img src="x.svg" width="37" height="37" alt="">ConceptX<span>Jobs</span></a>
+<nav><button data-tab="jobs">Find jobs</button><button data-tab="companies">Companies</button><button data-tab="saved"><i data-i="bookmark"></i>Saved <b id="count">0</b></button></nav>
+<div class="tools"><button id="help" aria-label="How it works"><i data-i="info"></i></button><button id="theme" aria-label="Toggle dark mode"></button></div>
+</div></header>
+<main>
+<section class="sky" id="hero"><div class="wrap stage">
+<div class="art"></div>
+<div class="intro"><div class="status"><em></em><span id="updated">Checking job boards…</span></div>
+<h1>Find your next <span>role.</span></h1>
+<p id="sub">Search openings directly from company career pages.</p></div>
+<form id="query" class="search">
+<label><i data-i="search"></i><input type="search" name="role" placeholder="Job title or company" aria-label="Job title or company" maxlength="100"></label>
+<label><i data-i="map-pin"></i><input type="search" name="place" placeholder="City, country or remote" aria-label="Location" maxlength="100" list="places"></label>
+<label><i data-i="briefcase-business"></i><select name="years" aria-label="Years of experience"><option value="">Any experience</option></select><i data-i="chevron-down"></i></label>
+<button class="primary">Search jobs <i data-i="arrow-right"></i></button>
+</form>
+<datalist id="places"></datalist>
+</div></section>
+<section class="wrap results">
+<div class="line"><h2 id="heading">Explore jobs</h2><span class="num" id="total" aria-live="polite"></span>
+<label class="sort"><i data-i="list-filter"></i><select id="order" aria-label="Sort jobs"><option value="featured">Recommended</option><option value="new">Newest first</option><option value="az">Company A–Z</option></select><i data-i="chevron-down"></i></label></div>
+<div class="filters" id="filters">
+<label><i data-i="laptop"></i><select id="mode" aria-label="Work mode"><option value="">Work mode</option><option>Remote</option><option>Hybrid</option><option>On-site</option></select><i data-i="chevron-down"></i></label>
+<label><i data-i="briefcase-business"></i><select id="kind" aria-label="Job type"><option value="">Job type</option><option>Full-time</option><option>Part-time</option><option>Internship</option><option>Contract</option></select><i data-i="chevron-down"></i></label>
+<label><i data-i="clock-3"></i><select id="days" aria-label="Date posted"><option value="">Date posted</option><option value="1">Past 24 hours</option><option value="7">Past week</option><option value="30">Past month</option></select><i data-i="chevron-down"></i></label>
+<label id="strict" hidden><input type="checkbox" id="known"> Stated experience only</label>
+<button id="reset" hidden>Clear filters</button></div>
+<div id="context" hidden></div>
+<div id="grid" class="grid" aria-label="Results"></div>
+<button id="more" hidden>Show more <i data-i="chevron-down"></i></button>
+</section></main>
+<footer><div class="wrap"><span>ConceptX Jobs · Independent job directory</span><button id="about">Sources & privacy</button></div></footer>
+<dialog id="modal"><button class="close" aria-label="Close"><i data-i="x"></i></button><div id="body"></div></dialog>
+<div role="status" id="toast" hidden></div>
+</body></html>
