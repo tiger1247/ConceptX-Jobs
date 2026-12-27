@@ -2,11 +2,20 @@
 from concurrent.futures import ThreadPoolExecutor
 import datetime as dt, html, json, re, time, urllib.request, urllib.parse
 from pathlib import Path
+from threading import Lock
+
+pace = Lock()
+last = 0
 
 root = Path(__file__).parent
 boards = json.loads((root/'boards.json').read_text())
 now = int(time.time())
 def get(url, body=None, raw=False):
+    global last
+    if '.myworkdayjobs.com/' in url:
+        with pace:
+            time.sleep(max(0,last+8-time.monotonic()))
+            last=time.monotonic()
     req = urllib.request.Request(url, json.dumps(body).encode() if body else None,
         {'User-Agent':'ConceptXJobs/1.0 (+https://github.com/tiger1247/ConceptX-Jobs)', 'Content-Type':'application/json','Accept':'*/*'})
     with urllib.request.urlopen(req, timeout=22) as res:
@@ -18,7 +27,10 @@ def clean(s):
 def date(v):
     if isinstance(v,(float,int)): return int(v/1000 if v>1e11 else v)
     for f in (dt.datetime.fromisoformat,lambda x:dt.datetime.strptime(x,'%B %d, %Y')):
-        try: return int(f(' '.join(v.split())).replace(tzinfo=dt.timezone.utc).timestamp()) if not re.search(r'(Z|[+-]\d\d:\d\d)$',v) else int(dt.datetime.fromisoformat(v).timestamp())
+        try:
+            parsed=f(' '.join(v.split()))
+            if parsed.tzinfo is None: parsed=parsed.replace(tzinfo=dt.timezone.utc)
+            return int(parsed.timestamp())
         except (ValueError,TypeError,AttributeError): pass
     return 0
 
@@ -71,7 +83,8 @@ def collect(name):
                 for a in json.loads(data[1])[0]:
                     add(a[1],', '.join(x[0] for x in a[9] if x and x[0]),url+'/jobs/results/'+str(a[0]),(a[13] or a[12] or [None])[0],str(a[4]))
         else:
-            for a in get(f'https://{host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.secondaryLocations&finder=findReqs;siteNumber={slug},sortBy=POSTING_DATES_DESC,limit=100,offset=0')['items'][0]['requisitionList']:
+            location = 'locationId=300000000289360,locationLevel=country,' if name=='JPMorgan Chase' else ''
+            for a in get(f'https://{host}/hcmRestApi/resources/latest/recruitingCEJobRequisitions?onlyData=true&expand=requisitionList.secondaryLocations&finder=findReqs;siteNumber={slug},{location}sortBy=POSTING_DATES_DESC,limit=100,offset=0')['items'][0]['requisitionList']:
                 add(a['Title'],a.get('PrimaryLocation'),url+'/job/'+str(a['Id']),a.get('PostedDate'),a.get('ExternalQualificationsStr'))
     except Exception as e:
         print(name,type(e).__name__,str(e)[:75],flush=True)
