@@ -116,3 +116,4 @@ article{gap:14px}footer .wrap{justify-content:center}dialog{padding:23px}
 @media(max-width:370px){.art{top:85px}.intro p{font-size:12px}.search{margin-top:22px}}
 @media(min-width:1021px) and (max-width:1190px){.art{height:253px;top:auto}}
 @media(min-width:791px) and (max-width:970px){.search label{padding:0 7px;gap:5px}.search .primary{font-size:13px;padding:0 12px}.search svg{width:17px}.search label:nth-child(3){flex:1}}
+.status{flex-wrap:wrap} #visits{border-left:1px solid var(--text);padding-left:10px;margin-left:2px;color:var(--accent);font-variant-numeric:tabular-nums}

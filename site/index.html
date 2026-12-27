@@ -3,7 +3,7 @@
 <title>ConceptX Jobs — Search company career boards</title>
 <meta name="description" content="Find and save openings by role, location and experience. Apply on company careers pages. Free, no account needed.">
 <link rel="icon" href="x.svg"><link rel="preload" as="font" href="font.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<link rel="stylesheet" href="style.css"><script defer src="app.js"></script><script defer src="visits.js"></script></head>
 <body>
 <header><div class="wrap bar">
 <a href="./" class="brand"><img src="x.svg" width="37" height="37" alt="">ConceptX<span>Jobs</span></a>
@@ -13,7 +13,7 @@
 <main>
 <section class="sky" id="hero"><div class="wrap stage">
 <div class="art"></div>
-<div class="intro"><div class="status"><em></em><span id="updated">Checking job boards…</span></div>
+<div class="intro"><div class="status"><em></em><span id="updated">Checking job boards…</span><span id="visits" hidden></span></div>
 <h1>Find your next <span>role.</span></h1>
 <p id="sub">Search openings directly from company career pages.</p></div>
 <form id="query" class="search">
@@ -37,7 +37,7 @@
 <div id="grid" class="grid" aria-label="Results"></div>
 <button id="more" hidden>Show more <i data-i="chevron-down"></i></button>
 </section></main>
-<footer><div class="wrap"><span>ConceptX Jobs · Independent job directory</span><button id="about">Sources & privacy</button></div></footer>
+<footer><div class="wrap"><span>ConceptX Jobs · Independent job directory</span><span id="visitors" hidden></span><button id="about">Sources & privacy</button></div></footer>
 <dialog id="modal"><button class="close" aria-label="Close"><i data-i="x"></i></button><div id="body"></div></dialog>
 <div role="status" id="toast" hidden></div>
 </body></html>

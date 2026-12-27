@@ -1,0 +1,8 @@
+name = "conceptxjobs"
+pages_build_output_dir = "./site"
+compatibility_date = "2026-04-01"
+
+[[d1_databases]]
+binding = "COUNTS"
+database_name = "conceptxjobs-counts"
+database_id = "4f42e7af-5f62-43fc-ae06-3a207e71bea4"
