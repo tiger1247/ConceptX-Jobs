@@ -9,6 +9,7 @@ function write(k,v){try{localStorage.setItem('cxjobs:'+k,JSON.stringify(v))}catc
 let timer;
 function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2300)}
 let saved=read('saved',{}), all=[], boards=[], updated=0, matches=[], limit=18, tab='jobs', selected='', fallback=false;
+let appliedRole='', appliedPlace='';
 const form=$('query'), role=form.elements.role, place=form.elements.place, years=form.elements.years;
 const filters=['mode','kind','days'];
 for(let i=0;i<=40;i++)years.add(new Option(i===0?'Fresher (0 years)':i===1?'1 year':i+' years',i));
@@ -29,7 +30,7 @@ function logo(n){
  return '<div class="logo"><img alt="" data-initial="'+esc(n[0])+'" src="logos/'+n.toLowerCase().replace(/[^a-z0-9]/g,'')+'.png"></div>'}
 document.addEventListener('error',e=>{if(e.target.dataset?.initial)e.target.parentNode.textContent=e.target.dataset.initial},true);
 const ext=' target="_blank" rel="noopener noreferrer"';
-const safe=u=>typeof u==='string'&&/^https:\/\/[a-z0-9.-]+\//i.test(u);
+const safe=u=>typeof u==='string'&&/^https:\/\/[a-z0-9.-]+(?:\/|$)/i.test(u);
 function link(u,title,cl=''){return safe(u)?'<a class="'+cl+'" href="'+esc(u)+'"'+ext+'>'+title+icon('arrow-up-right')+'</a>':''}
 const normalize=t=>t.toLowerCase().replace(/bangalore/g,'bengaluru').replace(/gurgaon/g,'gurugram').replace(/\bind\b/g,'india').replace(/\b(usa|us)\b/g,'united states').replace(/\buk\b/g,'united kingdom').replace(/[-,|/()]/g,' ').replace(/\s+/g,' ').trim();
 function test(q){
@@ -72,10 +73,14 @@ function display(){
  $('clear').onclick=()=>{if(tab==='companies'){$('companyInput').value='';render()}else{reset();location.hash='jobs'}}
  }
 }
-function render(){
+function render({refresh=false}={}){
  $('count').textContent=Object.keys(saved).length;
  if(!updated)return;
- limit=18;
+ if(!refresh){
+  limit=18;
+  appliedRole=role.value;
+  appliedPlace=place.value;
+ }
  const browse=tab==='jobs', companies=tab==='companies';
  const year=years.value;
  $('strict').hidden=year==='';
@@ -89,7 +94,7 @@ function render(){
  const live=new Map(all.map(j=>[j.u,j]));
  matches=Object.values(saved).reverse().map(j=>live.get(j.u)||{...j,closed:true}).filter(j=>safe(j.u));
  }else{
- const nameOK=test(role.value), placeOK=test(place.value.trim().toLowerCase()==='anywhere'?'':place.value), after=$('days').value?Date.now()/1000-$('days').value*86400:0;
+ const nameOK=test(appliedRole), placeOK=test(appliedPlace.trim().toLowerCase()==='anywhere'?'':appliedPlace), after=$('days').value?Date.now()/1000-$('days').value*86400:0;
  const order=$('order').value;
  matches=all.filter(j=>(!selected||j.n===selected)&&nameOK(j.key)&&placeOK(j.loc)&&
   (year===''||(j.min!=null?j.min<=Number(year):!$('known').checked))&&
@@ -124,7 +129,7 @@ function show(body){
 }
 $('modal').querySelector('.close').onclick=()=>$('modal').close();
 $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').close()};
-$('help').onclick=$('about').onclick=()=>show('<h2>How it works</h2><p>Search job titles or companies. Separate alternatives with commas, like “designer, engineer”. Search locations the same way.</p><p>Experience uses the lowest requirement detected in the text. It can miss qualifications. Jobs without a known minimum stay visible unless you select “Stated experience only”. Check the original listing before applying.</p><p>Recommended results mix companies and prioritize recent India openings. Dates can be approximate. Coverage varies by board. The catalogue refresh is scheduled every three hours.</p><p>'+ (updated?'Snapshot from '+new Date(updated*1000).toLocaleString()+(fallback?' (backup copy)':'')+'. ':'')+'Searches and bookmarks stay in this browser.</p><p>We count a new visit after 30 minutes between page loads. Visitors are estimated from first visits per browser. Clearing storage or using another device can count you again. The last visit time stays in your browser. The counter stores only totals and the start date.</p><p> External sites have their own privacy policies. ConceptX Jobs is independent of the employers shown.</p>'+link('https://github.com/tiger1247/ConceptX-Jobs','View source'));
+$('help').onclick=$('about').onclick=()=>show('<h2>How it works</h2><p>Search job titles or companies. Separate alternatives with commas, like “designer, engineer”. Search locations the same way.</p><p>Experience uses the lowest requirement detected in the text. It can miss qualifications. Jobs without a known minimum stay visible unless you select “Stated experience only”. Check the original listing before applying.</p><p>Recommended results mix companies and prioritize recent India openings. Dates can be approximate. Coverage varies by board. We collect jobs about once an hour. This page checks for updates every minute while visible and when you return to it.</p><p>'+ (updated?'Snapshot from '+new Date(updated*1000).toLocaleString()+(fallback?' (backup copy)':'')+'. ':'')+'Searches and bookmarks stay in this browser.</p><p>We count a new visit after 30 minutes between page loads. Visitors are estimated from first visits per browser. Clearing storage or using another device can count you again. The last visit time stays in your browser. The counter stores only totals and the start date.</p><p> External sites have their own privacy policies. ConceptX Jobs is independent of the employers shown.</p>'+link('https://github.com/tiger1247/ConceptX-Jobs','View source'));
 $('grid').onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.board){reset();selected=b.dataset.board;location.hash='jobs';return}
@@ -141,41 +146,93 @@ $('grid').onclick=e=>{
  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(j.u);$('copy').textContent='Link copied'}catch{$('copy').textContent=j.u}}
  }
 };
-async function load(){
- let data;
- for(const url of ['https://tiger1247.github.io/ConceptX-Jobs/jobs.json','jobs.json']){
- try{
- const r=await fetch(url,{signal:AbortSignal.timeout?.(14000),credentials:'omit'});
- if(!r.ok)throw Error();
- const d=await r.json();
- if(!d.boards?.length||!d.updated)throw Error();
- data=d;fallback=url==='jobs.json';break
- }catch{}
- }
- if(!data){
- $('updated').textContent='Refresh unavailable';$('grid').innerHTML='<div class="empty">Could not load jobs.<button id="retry">Try again</button></div>';$('retry').onclick=load;return
- }
- updated=data.updated;
- const groups=[];
+const feed='https://tiger1247.github.io/ConceptX-Jobs/';
+const checkInterval=60000;
+let checking=false;
+async function getJSON(url,timeout=14000){
+ const r=await fetch(url,{signal:AbortSignal.timeout?.(timeout),credentials:'omit',cache:'no-store'});
+ if(!r.ok)throw Error('Catalogue unavailable');
+ return r.json();
+}
+function updateAge(){
+ if(updated)$('updated').textContent=(fallback?'Backup updated ':'Updated ')+age(updated);
+}
+function applySnapshot(data,backup=false){
+ if(!Number.isSafeInteger(data?.updated)||data.updated<=0||!Array.isArray(data.boards)||!data.boards.length)throw Error('Invalid catalogue');
+ if(data.updated<updated||(data.updated===updated&&!fallback))return;
+ // Build separately so a partial or malformed download cannot replace the last good list.
+ const groups=[],nextBoards=[],nextJobs=[];
  for(const [n,url,rows] of data.boards){
+ if(typeof n!=='string'||!safe(url)||(rows!==null&&!Array.isArray(rows)))throw Error('Invalid board');
  const list=[];
  for(const [t,l,u,date,min,mode,kind] of rows||[]){
+ if(typeof t!=='string'||typeof l!=='string'||!Number.isFinite(date))throw Error('Invalid job');
  if(!safe(u))continue;
  let loc=normalize(l.replace(/, IN$/,', India')+' '+mode);
  if(/\b(bengaluru|pune|mumbai|chennai|hyderabad|gurugram|delhi|noida|kolkata|ind)\b/.test(loc))loc+=' india';
  const area=field(t);
- const score=(loc.includes('india')?100:0)+(area?15:0)+(min!=null?5:0)+Math.max(0,35-(updated-date)/86400);
+ const score=(loc.includes('india')?100:0)+(area?15:0)+(min!=null?5:0)+Math.max(0,35-(data.updated-date)/86400);
  list.push({n,t,l,u,date,min,mode,kind,field:area,score,key:normalize(t+' '+n),loc});
  }
- boards.push({n,url,size:list.length,failed:!rows});
+ nextBoards.push({n,url,size:list.length,failed:!rows});
  list.sort((a,b)=>b.score-a.score);groups.push(list)
  }
- for(let i=0;groups.some(g=>g[i]);i++)all.push(...groups.map(g=>g[i]).filter(Boolean).sort((a,b)=>b.score-a.score));
- boards.sort((a,b)=>a.n.localeCompare(b.n));
- $('updated').textContent=(fallback?'Backup updated ':'Updated ')+age(updated);
+ for(let i=0;groups.some(g=>g[i]);i++)nextJobs.push(...groups.map(g=>g[i]).filter(Boolean).sort((a,b)=>b.score-a.score));
+ if(!nextJobs.length)throw Error('Empty catalogue');
+ nextBoards.sort((a,b)=>a.n.localeCompare(b.n));
+ const refresh=updated>0;
+ const previous=refresh&&tab==='jobs'?new Set(all.map(j=>j.u)):null;
+ const focus=$('grid').contains(document.activeElement)?document.activeElement:null;
+ const action=focus&&['save','open'].find(key=>focus.dataset[key]!=null);
+ const focusedURL=action&&matches[focus.dataset[action]]?.u;
+ all=nextJobs;boards=nextBoards;updated=data.updated;fallback=backup;
+ updateAge();
+ $('updated').title=new Date(updated*1000).toLocaleString();
  $('sub').textContent=fmt(all.length)+' openings across '+boards.filter(b=>b.size).length+' companies. Apply directly.';
-
- switchTab();
+ render({refresh});
+ if(focusedURL){
+  const index=matches.findIndex(j=>j.u===focusedURL);
+  $('grid').querySelector('[data-'+action+'="'+index+'"]')?.focus({preventScroll:true});
+ }
+ if(previous){
+  const count=matches.filter(j=>!previous.has(j.u)).length;
+  if(count)toast(fmt(count)+(count===1?' new job':' new jobs')+' in your results');
+ }
 }
+async function load(){
+ if(checking)return;
+ checking=true;
+ try{
+  // Only fetch a full snapshot when the tiny version file changes.
+  // Share a cache key across visitors each minute, even through the Pages CDN.
+  let version;
+  try{
+   const meta=await getJSON(feed+'version.json?m='+Math.floor(Date.now()/checkInterval),4000);
+   if(Number.isSafeInteger(meta?.updated)&&meta.updated>0)version=meta.updated;
+  }catch{}
+  if(version && (version<updated || (version===updated&&!fallback)))return;
+  if(!version && updated)return;
+  const data=await getJSON(feed+'jobs.json'+(version?'?v='+version:''));
+  if(version && data.updated<version)throw Error('Waiting for new catalogue');
+  applySnapshot(data);
+ }catch{
+  if(updated)return;
+  try{applySnapshot(await getJSON('jobs.json'),true)}
+  catch{
+   $('updated').textContent='Refresh unavailable';
+   $('grid').innerHTML='<div class="empty">Could not load jobs.<button id="retry">Try again</button></div>';
+   $('retry').onclick=load;
+  }
+ }finally{checking=false}
+}
+function checkForUpdates(){
+ if(document.hidden)return;
+ updateAge();
+ if(navigator.onLine!==false)load();
+}
+setInterval(checkForUpdates,checkInterval);
+document.addEventListener('visibilitychange',checkForUpdates);
+window.addEventListener('online',checkForUpdates);
+window.addEventListener('pageshow',event=>{if(event.persisted)checkForUpdates()});
 [role.value,place.value,years.value]=read('query',['','','']);
 switchTab();load();

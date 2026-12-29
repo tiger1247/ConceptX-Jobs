@@ -7,8 +7,9 @@ Find jobs by role, city, country and years of experience. Separate alternative s
 ## How it works
 
 - Cloudflare Pages serves the static interface in `site/` with a backup snapshot. Only /api/visits runs a Pages Function. Its D1 database stores one row of aggregate counts and the UTC start date. No personal identifiers are stored by the counter.
-- A public GitHub Actions workflow runs the Python collector on a standard Linux runner at minute 17 every three hours UTC. Scheduling is best effort. Only the generated catalogue and a link to the app are published on GitHub Pages. A refresh with fewer than 75 boards returning openings fails before publication. The previous published data stays in place.
-- The browser downloads the public index, then filters locally. Preferences and bookmarks use local storage. Clear the site's storage to remove them. External job sites and LinkedIn receive requests when you open their links.
+- A public GitHub Actions workflow runs the Python collector roughly once an hour. GitHub Pages publishes the catalogue, a small version file and a link to the app. If fewer than 75 boards return openings, the previous catalogue stays in place.
+- The browser checks the catalogue version every minute while visible and when the tab returns or reconnects. A newer snapshot replaces the displayed results without resetting the active search, filters, sort, saved jobs or expanded result count. Failed checks leave the current list visible. On first load, Cloudflare serves a backup if the primary feed fails.
+- Preferences and bookmarks use local storage. Clear the site's storage to remove them. External job sites and LinkedIn receive requests when you open their links.
 - Recommended order mixes companies, with a preference for India and recent dated openings. Experience is estimated from available qualifications. A lower threshold may belong to a specific skill. Select **Stated experience only** after entering years to exclude listings without a detected minimum. Always verify requirements, dates and availability on the employer's website.
 - Coverage is a snapshot, not exhaustive. Some boards return a limited number of recent results. Unavailable boards retain direct careers links. The directory covers 150 companies. No application forms or full job descriptions are republished.
 
@@ -21,15 +22,24 @@ python collect.py
 python -m http.server 8371 --bind 127.0.0.1 --directory site
 ```
 
-Open http://127.0.0.1:8371/ in a browser. The interface reads the published catalogue first. For independent hosting, change the catalogue URL in site/app.js and the connect-src policy in site/_headers. The generated site/jobs.json is excluded from Git.
+Open http://127.0.0.1:8371/ in a browser. The interface reads the published catalogue first. For independent hosting, change the repository guard and feed URL in the workflow, the catalogue URL in site/app.js and the connect-src policy in site/_headers. The generated site/jobs.json is excluded from Git.
+
+Run the browser logic tests locally with Node 24. They use simulated updates and do not contact the job boards.
+
+```sh
+npm install --no-save --no-package-lock --ignore-scripts jsdom@31.3.0
+node --test tests/refresh.test.cjs
+```
 
 Static preview omits the counter. For a full preview run `wrangler d1 execute conceptxjobs-counts --local --file=schema.sql` then `wrangler pages dev site`. For separate deployments create a free D1 database, change the binding ID in wrangler.toml and hostname in functions/api/visits.js, then initialize with the same SQL using --remote. The schema is safe to rerun. Counts are estimates affected by blocked storage, bots and multiple devices. If free quotas run out the counter hides and job search keeps working.
 
 ## Maintenance
 
-To trigger a new snapshot, use Actions → Refresh public vacancies → Run workflow. [GitHub may disable scheduled workflows after 60 days of repository inactivity](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows). Check the update time on the website. Re-enable the workflow from Actions if necessary.
+The first job publishes the data. After a successful refresh, the second job waits on the GitHub environment named `catalog-hourly` with a **58-minute wait timer**. This [wait does not consume runner minutes](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#wait-timer). Collection and publication usually take another one to two minutes. A run marked **Waiting** after a successful refresh is normal. The timer job uses only the temporary Actions token to dispatch the next run on main. No external scheduler or personal token is needed.
 
-The website interface is deployed separately from routine data updates. After testing changes, refresh the backup copy with python collect.py and publish the site directory to the existing Cloudflare Pages project with an authorized Wrangler CLI.
+An hourly cron at minute 17 UTC provides recovery. Automatic attempts skip recent snapshots. To manually publish a fresh snapshot and restart the timer, use Actions → Refresh public vacancies → Run workflow and leave the skip option unchecked. The workflow only runs in the public repository on main. For a full stop, disable the workflow and cancel any waiting runs. [GitHub may delay cron events or disable schedules after 60 days of repository inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+
+The website interface is deployed separately from routine data updates. After testing changes, copy the latest verified [catalogue](https://tiger1247.github.io/ConceptX-Jobs/jobs.json) to site/jobs.json or run python collect.py. Publish the site directory to the existing Cloudflare Pages project with an authorized Wrangler CLI.
 
 ```sh
 wrangler pages deploy site --project-name conceptxjobs --branch main
