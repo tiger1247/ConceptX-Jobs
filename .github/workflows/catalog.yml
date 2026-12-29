@@ -1,33 +1,89 @@
 name: Refresh public vacancies
 on:
   workflow_dispatch:
+    inputs:
+      hourly:
+        description: Skip if another run just refreshed the catalogue
+        type: boolean
+        default: false
   schedule:
-    - cron: '17 */3 * * *'
+    # Recovery trigger if a run failed or the timer stopped.
+    - cron: '17 * * * *'
   push:
     branches: [main]
     paths: [collect.py, boards.json, .github/workflows/catalog.yml]
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: catalogue
-  cancel-in-progress: false
+permissions: {}
 jobs:
   refresh:
+    if: github.repository == 'tiger1247/ConceptX-Jobs' && !github.event.repository.private && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: catalogue
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      started: ${{ steps.check.outputs.started }}
     steps:
+      - name: Skip overlapping automatic refreshes
+        id: check
+        env:
+          AUTOMATIC: ${{ github.event_name == 'schedule' || inputs.hourly == true }}
+        run: |
+          now=$(date +%s)
+          if [[ "$AUTOMATIC" == true ]]; then
+            # A failed metadata check should never prevent a refresh.
+            url="https://tiger1247.github.io/ConceptX-Jobs/version.json?check=$GITHUB_RUN_ID"
+            last=$(curl -fsSL --max-time 12 "$url" | jq -er '.updated' || true)
+            if [[ "$last" =~ ^[0-9]{10}$ ]] && (( now >= last && now - last < 3480 )); then
+              echo 'Already refreshed within 58 minutes. Keeping the existing timer.'
+              exit 0
+            fi
+          fi
+          echo "started=$now" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
+        if: steps.check.outputs.started
         with:
           persist-credentials: false
-      - run: |
+      - name: Collect public vacancies and prepare the feed
+        if: steps.check.outputs.started
+        run: |
           mkdir -p site catalog
           python3 collect.py
           mv site/jobs.json catalog/
+          jq -c '{updated}' catalog/jobs.json > catalog/version.json
           echo '<meta http-equiv="refresh" content="0; url=https://conceptxjobs.pages.dev/"><a href="https://conceptxjobs.pages.dev/">ConceptX Jobs</a>' > catalog/index.html
       - uses: actions/upload-pages-artifact@v3
+        if: steps.check.outputs.started
         with:
           path: catalog
           retention-days: 1
       - uses: actions/deploy-pages@v4
+        if: steps.check.outputs.started
+  next:
+    name: Queue the next hourly refresh
+    needs: refresh
+    if: needs.refresh.outputs.started
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    # The environment waits off-runner for 58 min. Collection takes ~2 min.
+    environment:
+      name: catalog-hourly
+      deployment: false
+    permissions:
+      actions: write
+    steps:
+      - name: Start the next refresh using the temporary repository token
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STARTED: ${{ needs.refresh.outputs.started }}
+        run: |
+          # Fail closed if the environment or its timer was removed.
+          if (( $(date +%s) - STARTED < 3480 )); then
+            echo "::error::Check the 58-minute wait timer on catalog-hourly."
+            exit 1
+          fi
+          gh workflow run catalog.yml --repo "$GITHUB_REPOSITORY" --ref main -f hourly=true
