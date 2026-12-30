@@ -4,3 +4,5 @@ __pycache__/
 node_modules/
 *.log
 catalog/
+site/skill-index.json
+site/lib/

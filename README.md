@@ -1,5 +1,7 @@
 # ConceptX Jobs
 
+[Résumé match](https://conceptxjobs.pages.dev/#matches) reads a PDF, DOCX or TXT résumé in your browser. You can edit your skills and preferences, compare recent matches and apply on the employer’s own website. No résumé data is sent to a server. See [LOCAL.md](LOCAL.md) for the development setup.
+
 [Open ConceptX Jobs](https://conceptxjobs.pages.dev/) · [Refresh status](https://github.com/tiger1247/ConceptX-Jobs/actions/workflows/catalog.yml)
 
 Find jobs by role, city, country and years of experience. Separate alternative search terms with commas. Filter by work mode, job type and posting date. Use the bookmark to save a listing in your current browser. Open **Companies** to browse the full directory, including boards temporarily unavailable to the collector.
@@ -15,11 +17,11 @@ Find jobs by role, city, country and years of experience. Separate alternative s
 
 ## Run locally
 
-Use Python 3.11 or newer from the repository root.
+Use Node 24 and Python 3.11 or newer from the repository root. The local server builds the static document readers on startup.
 
 ```sh
-python collect.py
-python -m http.server 8371 --bind 127.0.0.1 --directory site
+npm ci --ignore-scripts --omit=optional
+npm start
 ```
 
 Open http://127.0.0.1:8371/ in a browser. The interface reads the published catalogue first. For independent hosting, change the repository guard and feed URL in the workflow, the catalogue URL in site/app.js and the connect-src policy in site/_headers. The generated site/jobs.json is excluded from Git.
@@ -27,8 +29,7 @@ Open http://127.0.0.1:8371/ in a browser. The interface reads the published cata
 Run the browser logic tests locally with Node 24. They use simulated updates and do not contact the job boards.
 
 ```sh
-npm install --no-save --no-package-lock --ignore-scripts jsdom@31.3.0
-node --test tests/refresh.test.cjs
+npm test
 ```
 
 Static preview omits the counter. For a full preview run `wrangler d1 execute conceptxjobs-counts --local --file=schema.sql` then `wrangler pages dev site`. For separate deployments create a free D1 database, change the binding ID in wrangler.toml and hostname in functions/api/visits.js, then initialize with the same SQL using --remote. The schema is safe to rerun. Counts are estimates affected by blocked storage, bots and multiple devices. If free quotas run out the counter hides and job search keeps working.
@@ -42,6 +43,7 @@ An hourly cron at minute 17 UTC provides recovery. Automatic attempts skip recen
 The website interface is deployed separately from routine data updates. After testing changes, copy the latest verified [catalogue](https://tiger1247.github.io/ConceptX-Jobs/jobs.json) to site/jobs.json or run python collect.py. Publish the site directory to the existing Cloudflare Pages project with an authorized Wrangler CLI.
 
 ```sh
+npm run build
 wrangler pages deploy site --project-name conceptxjobs --branch main
 ```
 

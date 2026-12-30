@@ -3,11 +3,13 @@
 <title>ConceptX Jobs — Search company career boards</title>
 <meta name="description" content="Find and save openings by role, location and experience. Apply on company careers pages. Free, no account needed.">
 <link rel="icon" href="x.svg"><link rel="preload" as="font" href="font.woff2" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css"><script defer src="app.js?v=hourly-1"></script><script defer src="visits.js"></script></head>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="matches.css">
+<script defer src="matcher.js"></script><script defer src="resume.js"></script>
+<script defer src="matches.js"></script><script defer src="app.js?v=match-1"></script><script defer src="visits.js?v=match-1"></script></head>
 <body>
 <header><div class="wrap bar">
 <a href="./" class="brand"><img src="x.svg" width="37" height="37" alt="">ConceptX<span>Jobs</span></a>
-<nav><button data-tab="jobs">Find jobs</button><button data-tab="companies">Companies</button><button data-tab="saved"><i data-i="bookmark"></i>Saved <b id="count">0</b></button></nav>
+<nav><button data-tab="jobs">Find jobs</button><button data-tab="matches"><i data-i="sparkles"></i>Résumé match</button><button data-tab="companies">Companies</button><button data-tab="saved"><i data-i="bookmark"></i>Saved <b id="count">0</b></button></nav>
 <div class="tools"><button id="help" aria-label="How it works"><i data-i="info"></i></button><button id="theme" aria-label="Toggle dark mode"></button></div>
 </div></header>
 <main>
@@ -24,6 +26,7 @@
 </form>
 <datalist id="places"></datalist>
 </div></section>
+<section id="workspace" hidden></section>
 <section class="wrap results">
 <div class="line"><h2 id="heading">Explore jobs</h2><span class="num" id="total" aria-live="polite"></span>
 <label class="sort"><i data-i="list-filter"></i><select id="order" aria-label="Sort jobs"><option value="featured">Recommended</option><option value="new">Newest first</option><option value="az">Company A–Z</option></select><i data-i="chevron-down"></i></label></div>

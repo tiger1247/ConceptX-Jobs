@@ -10,6 +10,31 @@ last = 0
 root = Path(__file__).parent
 boards = json.loads((root/'boards.json').read_text())
 now = int(time.time())
+skills = json.loads((root/'site/skills.json').read_text(encoding='utf8'))
+def tokens(text):
+    # Preserve C++, C#, .NET, Node.js and similar terms as distinct tokens.
+    return re.findall(r'\.net\b|[a-z0-9]+(?:\.[a-z0-9]+)*(?:\+\+|#)?',text.lower())
+
+terms = {}
+for label,aliases in skills.items():
+    for alias in [label]+aliases:
+        parts=tokens(alias)
+        terms.setdefault(parts[0],[]).append((parts,label))
+for group in terms.values():
+    group.sort(key=lambda entry:-len(entry[0]))
+
+def skill_tags(text):
+    words=tokens(text[:30000])
+    result={}
+    i=0
+    while i<len(words):
+        for parts,label in terms.get(words[i],()):
+            if words[i:i+len(parts)]==parts:
+                result[label]=None
+                i+=len(parts)
+                break
+        else:i+=1
+    return list(result)[:36]
 def get(url, body=None, raw=False):
     global last
     if '.myworkdayjobs.com/' in url:
@@ -49,6 +74,8 @@ def collect(name):
         jobs[u]=[t,l or 'Location unspecified',u,date(d),min(nums) if nums else None,
             {'hybrid':'Hybrid','remote':'Remote'}.get(work[0].lower(),'On-site') if work else '',
             ('Internship' if ty[0].lower().startswith('intern') else 'Contract' if ty[0].lower().startswith('contract') else 'Part-time' if ty[0].lower().startswith('part') else 'Full-time') if ty else '']
+        if content:
+            jobs[u].append(skill_tags(content))
     try:
         if 'greenhouse' in host:
             for a in get(f'https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true')['jobs']:

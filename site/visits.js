@@ -1,4 +1,6 @@
 (() => {
+  // Keep previews and local development out of the public visitor counter.
+  if (location.hostname !== 'conceptxjobs.pages.dev') return;
   const key = 'cxjobs:last-visit:v1';
   async function count() {
     let last;
@@ -27,7 +29,9 @@
     if (document.visibilityState !== 'visible') return;
     document.removeEventListener('visibilitychange',run);
     const task = navigator.locks ? navigator.locks.request(key,count) : count();
-    task.catch(() => {});
+    task.catch(() => {
+  // Keep previews and local development out of the public visitor counter.
+  if (location.hostname !== 'conceptxjobs.pages.dev') return;});
   }
   document.addEventListener('visibilitychange',run);
   run();
